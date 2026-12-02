@@ -2,40 +2,13 @@
  * FAZLUL HAQUE — TIDALIA-EXACT PORTFOLIO ENGINE (WORKS 100% ON file:// AND http://)
  */
 
-const UNLIMITED_PORTFOLIO_SITES = [
-  {
-    title: "Lumina Luxury WooCommerce Store",
-    category: "WordPress & WooCommerce",
-    speed: "78ms Load • 99 PageSpeed",
-    url: "https://example.com/lumina"
-  },
-  {
-    title: "AetherAI 3D Interactive SaaS",
-    category: "Next.js & 3D WebGL",
-    speed: "64ms Load • 60FPS",
-    url: "https://example.com/aether"
-  },
-  {
-    title: "NexaCorp Enterprise WordPress",
-    category: "Custom WordPress Theme",
-    speed: "82ms Load • 100% Malware-Free",
-    url: "https://example.com/nexa"
-  },
-  {
-    title: "PulseFin Real-Time Web App",
-    category: "React & TypeScript",
-    speed: "71ms Load • Zero Lag",
-    url: "https://example.com/pulsefin"
-  }
-];
-
 // ============================================================================
 // 1. HERO SPOTLIGHT & SNAKE-LIKE WATER TRAIL WITH GRADUAL LETTER DISSOLVE
 // ============================================================================
 function initHeroSpotlight() {
   const heroSection = document.getElementById('hero');
   const container = document.getElementById('hero-img-container');
-  const canvas = document.getElementById('hero-water-canvas') || document.getElementById('hero-dragon-canvas') || document.getElementById('hero-sparkle-canvas');
+  const canvas = document.getElementById('hero-water-canvas');
 
   if (!container) return;
 
@@ -984,7 +957,6 @@ function initPinnedRealmsCarousel() {
     });
   }
 
-  const aboutLink = document.getElementById('nav-about-link');
   const infoBtn = document.getElementById('info-btn');
   const showAboutModal = (e) => {
     if (e) e.preventDefault();
@@ -1000,7 +972,6 @@ function initPinnedRealmsCarousel() {
       ]
     );
   };
-  if (aboutLink) aboutLink.addEventListener('click', showAboutModal);
   if (infoBtn) infoBtn.addEventListener('click', showAboutModal);
 }
 
