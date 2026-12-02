@@ -989,12 +989,15 @@ function initPinnedRealmsCarousel() {
   const showAboutModal = (e) => {
     if (e) e.preventDefault();
     openModal(
-      `ABOUT PAGE • UNLIMITED LIVE PORTFOLIO ENGINE`,
-      `Fazlul Haque — Live Websites Showcase`,
-      `Your About Page is configured to hold an unlimited number of live websites (zero cap). As soon as you provide the About & Contact header images, those pages will go live with this engine:`,
-      UNLIMITED_PORTFOLIO_SITES.map(
-        (s, i) => `<strong>0${i + 1}. ${s.title}</strong> — ${s.category} (${s.speed})`
-      )
+      `FAZLUL HAQUE • ENGINEERING OVERVIEW`,
+      `Full-Stack Web & WordPress Architect`,
+      `Direct engineering with sub-100ms Core Web Vitals, hardened WAF security, and live database-backed portfolio delivery:`,
+      [
+        `⚡ Performance: Sub-100ms edge rendering, WebP pipeline & 99+ Google PageSpeed`,
+        `🧩 WordPress & WooCommerce: Clean ACF Pro schemas, custom themes & AJAX stores`,
+        `🛡️ Security Shield: Malware cleanup, Cloudflare WAF hardening & zero plugin bloat`,
+        `🤝 Direct VIP Access: 24/7 WhatsApp (+880 1302-927167) & live portfolio showcase on About`
+      ]
     );
   };
   if (aboutLink) aboutLink.addEventListener('click', showAboutModal);
