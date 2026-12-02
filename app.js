@@ -290,6 +290,10 @@ function initContinuousZoomStory() {
   const runway = document.getElementById('scroll-story-runway');
   const windowWrapper = document.getElementById('window-arch-wrapper');
   const video = document.getElementById('portfolio-scroll-video');
+  const scene1 = document.getElementById('scene-ui-1');
+  const scene2 = document.getElementById('scene-ui-2');
+  const scene3 = document.getElementById('scene-ui-3');
+  const scene4 = document.getElementById('scene-ui-4');
   if (!runway || !video) return;
 
   let targetProgress = 0;
@@ -393,13 +397,13 @@ function initContinuousZoomStory() {
     const videoDuration = (video.duration && !isNaN(video.duration) && video.duration > 1) ? video.duration : 14.43;
     const boundedTime = Math.max(0, Math.min(videoDuration - 0.02, t));
     
-    // Fine sub-frame precision: skip redundant seeks
-    if (Math.abs(video.currentTime - boundedTime) < (isMob ? 0.016 : 0.012)) return;
+    // Fine sub-frame precision across all-keyframe stream
+    if (Math.abs(video.currentTime - boundedTime) < 0.010) return;
 
     const now = performance.now();
 
-    // Watchdog: prevents decoder lockup while keeping mobile frames responsive (~30fps)
-    if (isSeeking && (now - lastSeekStart > (isMob ? 35 : 45))) {
+    // Fast watchdog for 433-keyframe intra video (~50-60fps seek cadence without lockup)
+    if (isSeeking && (now - lastSeekStart > (isMob ? 20 : 28))) {
       isSeeking = false;
     }
 
@@ -459,9 +463,8 @@ function initContinuousZoomStory() {
   // 60FPS Butter-Smooth Render Loop
   function renderFrame() {
     const isMobile = window.innerWidth <= 768;
-    // Desktop: Responsive 0.38 lerp factor follows mouse wheel immediately without sluggish lag
-    // Mobile: 0.18 smooth glide to damp touch-scroll jitter
-    const lerpFactor = isMobile ? 0.18 : 0.38;
+    // Snappy, butter-smooth lerp factor on both mobile & desktop
+    const lerpFactor = isMobile ? 0.28 : 0.42;
     smoothProgress += (targetProgress - smoothProgress) * lerpFactor;
 
     // 1. Centered Window Zooms & Expands into 100% Fullscreen (State Throttled)
@@ -511,12 +514,7 @@ function initContinuousZoomStory() {
     const currentTargetTime = videoProgress * videoDuration;
     scrubToTime(currentTargetTime);
 
-    // 3. Scene Content Overlays Synced to Video Timelines
-    const scene1 = document.getElementById('scene-ui-1');
-    const scene2 = document.getElementById('scene-ui-2');
-    const scene3 = document.getElementById('scene-ui-3');
-    const scene4 = document.getElementById('scene-ui-4');
-
+    // 3. Scene Content Overlays Synced to Video Timelines (cached DOM refs)
     if (scene1 && scene2 && scene3 && scene4) {
       scene1.classList.toggle('active', currentTargetTime >= 1.6 && currentTargetTime < 4.5);
       scene2.classList.toggle('active', currentTargetTime >= 4.5 && currentTargetTime < 7.5);

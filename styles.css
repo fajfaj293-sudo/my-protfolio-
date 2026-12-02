@@ -4098,6 +4098,9 @@ a.channel-item:hover .ci-arrow {
   }
 
   /* Window Video Frame Mobile Optimization: Visibly compact & proportional initial frame that smoothly expands */
+  .scroll-story-runway {
+    height: 540vh;
+  }
   .story-sticky-viewport {
     height: 100vh !important;
     height: 100dvh !important;
