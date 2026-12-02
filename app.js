@@ -368,9 +368,23 @@ function initContinuousZoomStory() {
       });
   }
 
-  // On mobile, defer the 3.5MB video preload slightly so Hero image, CSS, and interactive UI render first
-  if (isMobLoad && document.readyState !== 'complete') {
-    window.addEventListener('load', () => setTimeout(startVideoBlobPreload, 150), { once: true });
+  // On mobile, trigger 3.5MB video preload on first interaction/scroll (or 1200ms idle) so initial Hero + spider run at locked 60FPS
+  if (isMobLoad) {
+    let preloadTriggered = false;
+    const triggerPreload = () => {
+      if (preloadTriggered) return;
+      preloadTriggered = true;
+      window.removeEventListener('scroll', triggerPreload);
+      window.removeEventListener('touchstart', triggerPreload);
+      startVideoBlobPreload();
+    };
+    window.addEventListener('scroll', triggerPreload, { passive: true, once: true });
+    window.addEventListener('touchstart', triggerPreload, { passive: true, once: true });
+    if (document.readyState === 'complete') {
+      setTimeout(triggerPreload, 1200);
+    } else {
+      window.addEventListener('load', () => setTimeout(triggerPreload, 1200), { once: true });
+    }
   } else {
     startVideoBlobPreload();
   }
@@ -1784,9 +1798,12 @@ function initCursorSpider() {
   let isMobile = window.innerWidth <= 768;
 
   function resize() {
-    w = window.innerWidth;
-    h = window.innerHeight;
-    isMobile = window.innerWidth <= 768;
+    const newW = window.innerWidth;
+    const newH = window.innerHeight;
+    if (newW === w && newH === h) return;
+    w = newW;
+    h = newH;
+    isMobile = newW <= 768;
     dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = w * dpr;
     canvas.height = h * dpr;
@@ -2009,6 +2026,28 @@ function initCursorSpider() {
   let lastTime = performance.now();
   let stepTimer = 0;
   let activeGaitGroup = 0;
+
+  // Pre-cached body gradients (zero per-frame gradient allocation = zero GC micro-stutter)
+  const abGrad = ctx.createRadialGradient(-3, 0, 2, 0, 0, 16);
+  abGrad.addColorStop(0, '#fde047');
+  abGrad.addColorStop(0.4, '#eab308');
+  abGrad.addColorStop(0.8, '#a16207');
+  abGrad.addColorStop(1, '#451a03');
+
+  const headGrad = ctx.createRadialGradient(4, 0, 2, 2, 0, 14);
+  headGrad.addColorStop(0, '#fef08a');
+  headGrad.addColorStop(0.35, '#eab308');
+  headGrad.addColorStop(0.75, '#b45309');
+  headGrad.addColorStop(1, '#292524');
+
+  const lensGrad = ctx.createRadialGradient(-1, -1, 0.5, 0, 0, 3.6);
+  lensGrad.addColorStop(0, '#27272a');
+  lensGrad.addColorStop(0.7, '#09090b');
+
+  const CHEVRON_XS = [-6, -1, 4];
+  const PALP_YS = [-4, 4];
+  const MAIN_EYE_YS = [-3.8, 3.8];
+  const SIDE_EYE_YS = [-7.5, 7.5];
 
   let spiderRafId = null;
 
@@ -2243,12 +2282,6 @@ function initCursorSpider() {
     ctx.save();
     ctx.translate(-14, 0);
 
-    const abGrad = ctx.createRadialGradient(-3, 0, 2, 0, 0, 16);
-    abGrad.addColorStop(0, '#fde047');
-    abGrad.addColorStop(0.4, '#eab308');
-    abGrad.addColorStop(0.8, '#a16207');
-    abGrad.addColorStop(1, '#451a03');
-
     ctx.fillStyle = abGrad;
     ctx.beginPath();
     ctx.ellipse(0, 0, 16, 12, 0, 0, Math.PI * 2);
@@ -2256,7 +2289,8 @@ function initCursorSpider() {
 
     // Abdomen Chevron Patterns
     ctx.fillStyle = '#292524';
-    [-6, -1, 4].forEach((cxPos) => {
+    for (let i = 0; i < CHEVRON_XS.length; i++) {
+      const cxPos = CHEVRON_XS[i];
       ctx.beginPath();
       ctx.moveTo(cxPos - 4, -9);
       ctx.quadraticCurveTo(cxPos, 0, cxPos - 4, 9);
@@ -2264,7 +2298,7 @@ function initCursorSpider() {
       ctx.quadraticCurveTo(cxPos + 3, 0, cxPos - 1, -9);
       ctx.closePath();
       ctx.fill();
-    });
+    }
 
     ctx.fillStyle = '#fef08a';
     ctx.beginPath();
@@ -2273,12 +2307,6 @@ function initCursorSpider() {
     ctx.restore();
 
     // 2. CEPHALOTHORAX (HEAD)
-    const headGrad = ctx.createRadialGradient(4, 0, 2, 2, 0, 14);
-    headGrad.addColorStop(0, '#fef08a');
-    headGrad.addColorStop(0.35, '#eab308');
-    headGrad.addColorStop(0.75, '#b45309');
-    headGrad.addColorStop(1, '#292524');
-
     ctx.fillStyle = headGrad;
     ctx.beginPath();
     ctx.ellipse(3, 0, 13, 11, 0, 0, Math.PI * 2);
@@ -2292,7 +2320,8 @@ function initCursorSpider() {
     // 3. PEDIPALPS (Feelers)
     spider.pedipalpTimer += dt * 4;
     const palpTwitch = Math.sin(spider.pedipalpTimer) * 1.5;
-    [-4, 4].forEach((pyPos, idx) => {
+    for (let idx = 0; idx < PALP_YS.length; idx++) {
+      const pyPos = PALP_YS[idx];
       const pSign = idx === 0 ? -1 : 1;
       ctx.save();
       ctx.translate(14, pyPos);
@@ -2306,7 +2335,7 @@ function initCursorSpider() {
       ctx.fillStyle = '#1c1917';
       ctx.fill();
       ctx.restore();
-    });
+    }
 
     // 4. BIG GLOSSY EYES WITH BLINK
     if (now > spider.nextBlink) {
@@ -2318,20 +2347,14 @@ function initCursorSpider() {
     }
     const blinkScale = 1 - Math.sin(spider.blinkProgress) * 0.92;
 
-    [-3.8, 3.8].forEach((eyeY) => {
+    for (let i = 0; i < MAIN_EYE_YS.length; i++) {
+      const eyeY = MAIN_EYE_YS[i];
       ctx.save();
       ctx.translate(14, eyeY);
       ctx.scale(1, blinkScale);
 
       ctx.beginPath();
       ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
-      ctx.fillStyle = '#09090b';
-      ctx.shadowColor = 'transparent';
-      ctx.fill();
-
-      const lensGrad = ctx.createRadialGradient(-1, -1, 0.5, 0, 0, 3.6);
-      lensGrad.addColorStop(0, '#27272a');
-      lensGrad.addColorStop(0.7, '#09090b');
       ctx.fillStyle = lensGrad;
       ctx.fill();
 
@@ -2347,10 +2370,11 @@ function initCursorSpider() {
         ctx.fill();
       }
       ctx.restore();
-    });
+    }
 
     // Side Eyes
-    [-7.5, 7.5].forEach((sideEyeY) => {
+    for (let i = 0; i < SIDE_EYE_YS.length; i++) {
+      const sideEyeY = SIDE_EYE_YS[i];
       ctx.save();
       ctx.translate(11, sideEyeY);
       ctx.scale(1, blinkScale);
@@ -2366,7 +2390,7 @@ function initCursorSpider() {
         ctx.fill();
       }
       ctx.restore();
-    });
+    }
 
     ctx.restore(); // Restores DRAW SPIDER BODY
     ctx.restore(); // Restores Top-level canvas state save
