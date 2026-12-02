@@ -1772,6 +1772,12 @@ function initCursorSpider() {
   const canvas = document.getElementById('cursor-spider-canvas');
   if (!canvas) return;
 
+  const isHomePage = !!document.getElementById('scroll-story-runway');
+  if (isHomePage && window.innerWidth <= 768) {
+    canvas.style.display = 'none';
+    return;
+  }
+
   const ctx = canvas.getContext('2d');
   let w = 0, h = 0;
   let dpr = 1;
