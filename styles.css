@@ -4535,11 +4535,12 @@ a.channel-item:hover .ci-arrow {
     border-radius: 12px !important;
   }
 
-  /* When video is in front on mobile, shut down background star/cube canvases for maximum smoothness */
+  /* When video is in front on mobile, shut down background star/cube/spider canvases & all other CSS animations */
   body.mobile-video-active #realms-star-canvas,
   body.mobile-video-active #footer-star-canvas,
   body.mobile-video-active #voyage-3d-cube,
-  body.mobile-video-active .cube-floating-stage {
+  body.mobile-video-active .cube-floating-stage,
+  body.mobile-video-active #cursor-spider-canvas {
     display: none !important;
     visibility: hidden !important;
     opacity: 0 !important;
@@ -4554,7 +4555,21 @@ a.channel-item:hover .ci-arrow {
   body.mobile-video-active .light-composer-section,
   body.mobile-video-active .light-composer-section *,
   body.mobile-video-active footer,
-  body.mobile-video-active footer * {
+  body.mobile-video-active footer *,
+  body.mobile-video-active .shine-card::before,
+  body.mobile-video-active .btn-shine::before {
+    animation-play-state: paused !important;
+  }
+
+  /* Pause offscreen section animations on mobile so ONLY the visible section runs */
+  body.mobile-hero-idle #hero,
+  body.mobile-hero-idle #hero *,
+  body.mobile-realms-idle .realms-pin-runway,
+  body.mobile-realms-idle .realms-pin-runway *,
+  body.mobile-composer-idle .light-composer-section,
+  body.mobile-composer-idle .light-composer-section *,
+  body.mobile-footer-idle footer,
+  body.mobile-footer-idle footer * {
     animation-play-state: paused !important;
   }
 

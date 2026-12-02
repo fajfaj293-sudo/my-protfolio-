@@ -453,13 +453,17 @@ function initContinuousZoomStory() {
 
   // Smooth scroll listener
   window.addEventListener('scroll', () => {
+    const isMob = window.innerWidth <= 768;
     const rect = runway.getBoundingClientRect();
     const maxScroll = runway.offsetHeight - window.innerHeight;
     const current = Math.min(Math.max(-rect.top, 0), maxScroll);
     targetProgress = maxScroll > 0 ? current / maxScroll : 0;
 
     updateMobileVideoState();
-    requestTick();
+    // On mobile, only scrub video when the video runway is actually visible in the viewport
+    if (!isMob || (rect.top < window.innerHeight && rect.bottom > 0)) {
+      requestTick();
+    }
   }, { passive: true });
 
   window.addEventListener('resize', updateMobileVideoState, { passive: true });
@@ -543,13 +547,10 @@ function initContinuousZoomStory() {
   }
 
   video.addEventListener('loadedmetadata', requestTick);
-  if (video.readyState >= 1) {
-    requestTick();
-  } else {
-    video.load();
+  if (video.readyState >= 1 || !isMobLoad) {
+    if (video.readyState < 1) video.load();
     requestTick();
   }
-  requestTick();
 }
 
 // ============================================================================
@@ -2011,7 +2012,19 @@ function initCursorSpider() {
 
   let spiderRafId = null;
 
+  window.addEventListener('mobile-video-state', (e) => {
+    if (!e.detail.active && !spiderRafId) {
+      lastTime = performance.now();
+      spiderRafId = requestAnimationFrame(renderSpider);
+    }
+  });
+
   function renderSpider(now) {
+    if (isMobile && window.__mobileVideoActive) {
+      ctx.clearRect(0, 0, w, h);
+      spiderRafId = null;
+      return;
+    }
     if (typeof handleSpiderIdleWander === "function") {
       handleSpiderIdleWander(now);
     }
@@ -2471,7 +2484,27 @@ function initStatCounters() {
   statNumEls.forEach(el => observer.observe(el));
 }
 
+function initMobileSectionGating() {
+  if (window.innerWidth > 768 || !('IntersectionObserver' in window)) return;
+  const sections = [
+    { sel: '#hero', idleClass: 'mobile-hero-idle' },
+    { sel: '#realms-section', idleClass: 'mobile-realms-idle' },
+    { sel: '#composer-section', idleClass: 'mobile-composer-idle' },
+    { sel: 'footer', idleClass: 'mobile-footer-idle' }
+  ];
+  sections.forEach(({ sel, idleClass }) => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    document.body.classList.add(idleClass);
+    const obs = new IntersectionObserver((entries) => {
+      document.body.classList.toggle(idleClass, !entries[0].isIntersecting);
+    }, { threshold: 0.02 });
+    obs.observe(el);
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  initMobileSectionGating();
   initHeroSpotlight();
   initSoundToggle();
   initContinuousZoomStory();
