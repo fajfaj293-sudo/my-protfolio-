@@ -3784,6 +3784,12 @@ a.channel-item:hover .ci-arrow {
   }
 
   /* Responsive Hero Image, Title & Subtitle on Mobile: Shorter height & zoomed out */
+  .hero-spotlight-layer {
+    display: none !important;
+  }
+  .hero-letter {
+    will-change: auto !important;
+  }
   .hero-fullscreen {
     height: 78vh !important;
     height: 78svh !important;
@@ -4205,13 +4211,23 @@ a.channel-item:hover .ci-arrow {
     animation-play-state: paused !important;
   }
 
-  /* Pause offscreen section animations on mobile so ONLY the visible section runs */
+  /* Pause offscreen section animations & release GPU layers on mobile so ONLY the visible section runs */
   body.mobile-hero-idle #hero,
-  body.mobile-hero-idle #hero *,
+  body.mobile-hero-idle #hero * {
+    animation-play-state: paused !important;
+  }
   body.mobile-realms-idle .realms-pin-runway,
-  body.mobile-realms-idle .realms-pin-runway *,
+  body.mobile-realms-idle .realms-pin-runway * {
+    animation-play-state: paused !important;
+  }
+  body.mobile-realms-idle .tidalia-realm-card {
+    will-change: auto !important;
+    visibility: hidden !important;
+  }
   body.mobile-composer-idle .light-composer-section,
-  body.mobile-composer-idle .light-composer-section *,
+  body.mobile-composer-idle .light-composer-section * {
+    animation-play-state: paused !important;
+  }
   body.mobile-footer-idle footer,
   body.mobile-footer-idle footer * {
     animation-play-state: paused !important;

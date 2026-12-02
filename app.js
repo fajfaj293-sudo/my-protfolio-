@@ -988,7 +988,7 @@ function initStarfields() {
     c.width = isMobile ? 640 : 1280;
     c.height = isMobile ? 360 : 720;
 
-    let canvasInView = true;
+    let canvasInView = false;
     let starRafId = null;
 
     function startStarLoop() {
@@ -1059,7 +1059,11 @@ function initFloating3DCube() {
     const obs = new IntersectionObserver((entries) => {
       cubeInView = entries[0].isIntersecting;
       if (cubeInView) {
-        startCubeLoop();
+        window.addEventListener('mobile-video-state', (e) => {
+    if (!e.detail.active && cubeInView) startCubeLoop();
+  });
+
+  startCubeLoop();
       } else if (cubeRafId) {
         cancelAnimationFrame(cubeRafId);
         cubeRafId = null;
@@ -1191,8 +1195,8 @@ function initFloating3DCube() {
   window.addEventListener('pointerup', onPointerEnd);
 
   function render(time) {
-    if (!cubeInView || window.__mobileVideoActive) {
-      cubeRafId = requestAnimationFrame(render);
+    if (!cubeInView || (window.innerWidth <= 768 && window.__mobileVideoActive)) {
+      cubeRafId = null;
       return;
     }
     ctx.clearRect(0, 0, W, H);
@@ -1292,6 +1296,10 @@ function initFloating3DCube() {
 
     cubeRafId = requestAnimationFrame(render);
   }
+
+  window.addEventListener('mobile-video-state', (e) => {
+    if (!e.detail.active && cubeInView) startCubeLoop();
+  });
 
   startCubeLoop();
 }
@@ -2060,8 +2068,8 @@ function initCursorSpider() {
     spider.angle += angleDiff * Math.min(1, dt * 14);
 
     // Hysteresis deadband: snappy responsive start, clean gentle stop
-    const startDist = isMobile ? 32 : 45;
-    const stopDist = isMobile ? 10 : 14;
+    const startDist = isMobile ? 16 : 45;
+    const stopDist = isMobile ? 6 : 14;
 
     if (mouse.active) {
       if (!spider.isWalking) {
@@ -2082,10 +2090,10 @@ function initCursorSpider() {
     const abdomenWorldOffset = isMobile ? 12 * 0.72 : 16;
 
     if (spider.isWalking) {
-      // Brisk, lively jumping spider locomotion speed
-      const maxSpd = isMobile ? 320 : 360;
-      const targetSpeed = Math.min(Math.max(90, distToCursor * (isMobile ? 4.5 : 4.0)), maxSpd);
-      spider.speed += (targetSpeed - spider.speed) * Math.min(1, dt * 14);
+      // Brisk, lively jumping spider locomotion speed (extra responsive on mobile)
+      const maxSpd = isMobile ? 460 : 360;
+      const targetSpeed = Math.min(Math.max(isMobile ? 140 : 90, distToCursor * (isMobile ? 6.5 : 4.0)), maxSpd);
+      spider.speed += (targetSpeed - spider.speed) * Math.min(1, dt * (isMobile ? 18 : 14));
 
       spider.vx = Math.cos(spider.angle) * spider.speed;
       spider.vy = Math.sin(spider.angle) * spider.speed;
