@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fazlul-haque-portfolio.onrender.com/sitemap.xml
+Sitemap: https://md-fazlul-haque.onrender.com/sitemap.xml

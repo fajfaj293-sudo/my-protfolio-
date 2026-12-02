@@ -1485,7 +1485,7 @@ const PortfolioManager = {
       {
         id: 'proj_3',
         title: 'Bespoke Portfolio Showcase Platform',
-        url: 'https://fazlul-haque-portfolio.onrender.com',
+        url: 'https://md-fazlul-haque.onrender.com',
         category: 'portfolio',
         desc: 'Interactive portfolio architecture with sub-100ms loading, smooth animations, and responsive design.',
         preview: 'assets/hero-fazlul.webp'
