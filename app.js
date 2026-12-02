@@ -876,7 +876,7 @@ function initPinnedRealmsCarousel() {
   viewport.addEventListener('touchend', () => {
     if (!isSwiping) return;
     isSwiping = false;
-    const swipeThreshold = 25;
+    const swipeThreshold = 16;
     if (Math.abs(touchDeltaX) > Math.abs(touchDeltaY) && Math.abs(touchDeltaX) > swipeThreshold) {
       didSwipeGesture = true;
       setTimeout(() => { didSwipeGesture = false; }, 200);
@@ -2092,9 +2092,10 @@ function initCursorSpider() {
         if (webSilk.length > MAX_SILK) webSilk.shift();
       }
     } else {
-      spider.speed *= 0.82;
-      spider.vx *= 0.82;
-      spider.vy *= 0.82;
+      const decay = Math.pow(0.015, dt);
+      spider.speed *= decay;
+      spider.vx *= decay;
+      spider.vy *= decay;
     }
 
     // Draw Silk Web Dragline on desktop and mobile
@@ -2189,7 +2190,20 @@ function initCursorSpider() {
       });
     }
 
-    // DRAW 8 LEGS WITH NATURAL KNEE JOINTS & GROUND SHADOWS
+    // Fast soft ground shadow ellipse beneath spider (replaces 48 slow per-segment CPU shadowBlurs)
+    ctx.save();
+    ctx.translate(spider.x + 2, spider.y + 4);
+    ctx.rotate(spider.angle);
+    ctx.beginPath();
+    ctx.ellipse(-4, 0, 26, 16, 0, 0, Math.PI * 2);
+    ctx.fillStyle = isMobile ? 'rgba(0, 0, 0, 0.22)' : 'rgba(0, 0, 0, 0.28)';
+    ctx.fill();
+    ctx.restore();
+
+    // DRAW 8 LEGS WITH NATURAL KNEE JOINTS (ZERO per-leg shadowBlur bottlenecks)
+    ctx.save();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
     legs.forEach((leg) => {
       const cfg = leg.cfg;
       const ox = spider.x + cfg.root.x * cosA - cfg.root.y * sinA;
@@ -2198,17 +2212,6 @@ function initCursorSpider() {
       const fy = leg.current.y - leg.current.lift;
 
       const ik = solveSpiderLocalIK(cfg, fx, fy, spider.x, spider.y, spider.angle);
-
-      ctx.save();
-      if (!isMobile) {
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-        ctx.shadowBlur = 4;
-        ctx.shadowOffsetX = 2;
-        ctx.shadowOffsetY = 3 + leg.current.lift * 0.5;
-      } else {
-        ctx.shadowColor = 'transparent';
-        ctx.shadowBlur = 0;
-      }
 
       // Femur (Base to knee)
       drawStripedSegment(ox, oy, ik.knee.x, ik.knee.y, 3.2, 2.3);
@@ -2226,23 +2229,15 @@ function initCursorSpider() {
       ctx.arc(ik.foot.x, ik.foot.y, 1.3, 0, Math.PI * 2);
       ctx.fillStyle = '#1c1917';
       ctx.fill();
-      ctx.restore();
     });
+    ctx.restore();
 
     // DRAW SPIDER BODY
     ctx.save();
     ctx.translate(spider.x, spider.y);
     ctx.rotate(spider.angle);
-
-    if (!isMobile) {
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetX = 3;
-      ctx.shadowOffsetY = 4;
-    } else {
-      ctx.shadowColor = 'transparent';
-      ctx.shadowBlur = 0;
-    }
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
 
     // 1. ABDOMEN
     ctx.save();
