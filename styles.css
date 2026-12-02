@@ -4128,6 +4128,21 @@ a.channel-item:hover .ci-arrow {
     overflow-x: clip !important;
   }
 
+  /* Mobile GPU Performance: Eliminate expensive multi-layer backdrop-filter blur during scroll */
+  .blueprint-console-card,
+  .frosted-meta-pill,
+  .realm-modal-card,
+  .about-stat-card,
+  .contact-form-card,
+  .faq-item,
+  .mobile-bottom-dock {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .mobile-bottom-dock {
+    background: rgba(14, 10, 24, 0.96) !important;
+  }
+
   /* Responsive Hero Image, Title & Subtitle on Mobile: Shorter height & zoomed out */
   .hero-fullscreen {
     height: 78vh !important;

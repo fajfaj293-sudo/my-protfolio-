@@ -334,10 +334,12 @@ function initContinuousZoomStory() {
   video.preload = 'auto';
 
   // Preload fast local video into Blob for instant 0ms latency hardware scrubbing
-  const LOCAL_VIDEO = 'assets/scroll-video.mp4';
+  const isMobLoad = window.innerWidth <= 768;
+  const LOCAL_VIDEO = isMobLoad ? 'assets/scroll-video-mobile.mp4' : 'assets/scroll-video.mp4';
   const CDN_FALLBACK = 'https://res.cloudinary.com/vqe5tonz/video/upload/q_auto,w_720/protfolio.mp4';
 
-  if (window.fetch && window.URL && window.Blob) {
+  function startVideoBlobPreload() {
+    if (!(window.fetch && window.URL && window.Blob)) return;
     fetch(LOCAL_VIDEO)
       .then(res => {
         if (!res.ok) throw new Error('Local video not found, falling back to CDN');
@@ -364,6 +366,13 @@ function initContinuousZoomStory() {
             }
           });
       });
+  }
+
+  // On mobile, defer the 3.5MB video preload slightly so Hero image, CSS, and interactive UI render first
+  if (isMobLoad && document.readyState !== 'complete') {
+    window.addEventListener('load', () => setTimeout(startVideoBlobPreload, 150), { once: true });
+  } else {
+    startVideoBlobPreload();
   }
 
   // Smooth seeking with requestVideoFrameCallback and hardware-seek listener
