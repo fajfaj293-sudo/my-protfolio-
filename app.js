@@ -2072,13 +2072,6 @@ function initCursorSpider() {
 
     ctx.clearRect(0, 0, w, h);
 
-    ctx.save(); // Top-level canvas state save
-    if (isMobile) {
-      ctx.translate(spider.x, spider.y);
-      ctx.scale(0.72, 0.72);
-      ctx.translate(-spider.x, -spider.y);
-    }
-
     const toCursorX = mouse.x - spider.x;
     const toCursorY = mouse.y - spider.y;
     const distToCursor = Math.hypot(toCursorX, toCursorY);
@@ -2110,6 +2103,10 @@ function initCursorSpider() {
       spider.isWalking = false;
     }
 
+    const sx = window.scrollX || window.pageXOffset || 0;
+    const sy = window.scrollY || window.pageYOffset || 0;
+    const abdomenWorldOffset = isMobile ? 12 * 0.72 : 16;
+
     if (spider.isWalking) {
       // Brisk, lively jumping spider locomotion speed
       const maxSpd = isMobile ? 320 : 360;
@@ -2122,12 +2119,12 @@ function initCursorSpider() {
       spider.x += spider.vx * dt;
       spider.y += spider.vy * dt;
 
-      // Spin silk thread dragline on desktop and mobile
-      if (Math.random() < 0.28 || webSilk.length === 0) {
-        const abdomenOffset = isMobile ? 12 : 16;
-        const abdomenX = spider.x - Math.cos(spider.angle) * abdomenOffset;
-        const abdomenY = spider.y - Math.sin(spider.angle) * abdomenOffset;
-        webSilk.push({ x: abdomenX, y: abdomenY, life: 1.0 });
+      // Spin silk thread anchored in world/page coordinates so it never drags with the spider
+      const lastPt = webSilk[webSilk.length - 1];
+      const curAbX = spider.x - Math.cos(spider.angle) * abdomenWorldOffset + sx;
+      const curAbY = spider.y - Math.sin(spider.angle) * abdomenWorldOffset + sy;
+      if (!lastPt || Math.hypot(curAbX - lastPt.x, curAbY - lastPt.y) >= 8) {
+        webSilk.push({ x: curAbX, y: curAbY, life: 1.0 });
         if (webSilk.length > MAX_SILK) webSilk.shift();
       }
     } else {
@@ -2137,28 +2134,59 @@ function initCursorSpider() {
       spider.vy *= decay;
     }
 
-    // Draw Silk Web Dragline on desktop and mobile
+    // Draw Silk Web Dragline in true world/viewport space BEFORE mobile spider body scale
     if (webSilk.length >= 2) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(webSilk[0].x, webSilk[0].y);
-      const silkDecay = isMobile ? 0.12 : 0.08;
-      for (let i = 1; i < webSilk.length; i++) {
+      const silkDecay = isMobile ? 0.14 : 0.09;
+      for (let i = 0; i < webSilk.length; i++) {
         webSilk[i].life -= dt * silkDecay;
-        ctx.lineTo(webSilk[i].x, webSilk[i].y);
       }
-      const abdomenOffset = isMobile ? 12 : 16;
-      const abdomenX = spider.x - Math.cos(spider.angle) * abdomenOffset;
-      const abdomenY = spider.y - Math.sin(spider.angle) * abdomenOffset;
-      ctx.lineTo(abdomenX, abdomenY);
-      ctx.strokeStyle = isMobile ? 'rgba(255, 255, 255, 0.5)' : 'rgba(255, 255, 255, 0.4)';
-      ctx.lineWidth = isMobile ? 1.2 : 1.0;
-      ctx.stroke();
-      ctx.restore();
-
       while (webSilk.length > 0 && webSilk[0].life <= 0) {
         webSilk.shift();
       }
+      if (webSilk.length >= 2) {
+        ctx.save();
+        ctx.lineWidth = isMobile ? 1.1 : 1.0;
+        const len = webSilk.length;
+        const abX = spider.x - Math.cos(spider.angle) * abdomenWorldOffset;
+        const abY = spider.y - Math.sin(spider.angle) * abdomenWorldOffset;
+        const buckets = [
+          { alpha: isMobile ? 0.14 : 0.12, start: 1, end: Math.floor(len * 0.35) },
+          { alpha: isMobile ? 0.28 : 0.24, start: Math.max(1, Math.floor(len * 0.35)), end: Math.floor(len * 0.7) },
+          { alpha: isMobile ? 0.46 : 0.38, start: Math.max(1, Math.floor(len * 0.7)), end: len }
+        ];
+        for (let b = 0; b < 3; b++) {
+          const bk = buckets[b];
+          if (bk.start >= bk.end && b < 2) continue;
+          ctx.beginPath();
+          let started = false;
+          for (let i = bk.start; i < bk.end; i++) {
+            const p0 = webSilk[i - 1];
+            const p1 = webSilk[i];
+            if (!started) {
+              ctx.moveTo(p0.x - sx, p0.y - sy);
+              started = true;
+            }
+            ctx.lineTo(p1.x - sx, p1.y - sy);
+          }
+          if (b === 2) {
+            const tail = webSilk[len - 1];
+            if (!started) ctx.moveTo(tail.x - sx, tail.y - sy);
+            ctx.lineTo(abX, abY);
+          }
+          ctx.strokeStyle = isMobile
+            ? (b === 0 ? 'rgba(255,255,255,0.14)' : b === 1 ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.46)')
+            : (b === 0 ? 'rgba(255,255,255,0.12)' : b === 1 ? 'rgba(255,255,255,0.24)' : 'rgba(255,255,255,0.38)');
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    ctx.save(); // Top-level canvas state save
+    if (isMobile) {
+      ctx.translate(spider.x, spider.y);
+      ctx.scale(0.72, 0.72);
+      ctx.translate(-spider.x, -spider.y);
     }
 
     // Step Timing: Alternating Gait (Group 0 vs Group 1)
